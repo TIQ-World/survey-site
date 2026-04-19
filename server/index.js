@@ -74,6 +74,21 @@ app.listen(PORT, () => {
   console.log(`  Server running on port ${PORT} [${IS_PROD ? 'production' : 'development'}]`)
 })
 
+if (IS_PROD) {
+  const fs = require('fs')
+  const https = require('https')
+  const certPath = path.join(__dirname, '../cert.pem')
+  const keyPath = path.join(__dirname, '../key.pem')
+  if (fs.existsSync(certPath) && fs.existsSync(keyPath)) {
+    https.createServer({
+      cert: fs.readFileSync(certPath),
+      key: fs.readFileSync(keyPath),
+    }, app).listen(443, () => {
+      console.log('  HTTPS server running on port 443')
+    })
+  }
+}
+
 // Cleanup expired revoked tokens every 24 hours (tokens expire after 15 days)
 const CLEANUP_INTERVAL = 24 * 60 * 60 * 1000
 setInterval(async () => {
