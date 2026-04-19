@@ -25,13 +25,13 @@ if (process.env.CORS_ORIGINS) {
   })
 }
 
-app.use(cors({
+const corsMiddleware = cors({
   origin: (origin, cb) => {
     if (!origin || allowedOrigins.includes(origin)) return cb(null, true)
     cb(new Error('Not allowed by CORS'))
   },
   credentials: true,
-}))
+})
 
 app.use(express.json())
 app.use(cookieParser())
@@ -52,7 +52,7 @@ app.use((req, res, next) => {
 
 app.get('/health', (_, res) => res.json({ status: 'ok', time: new Date().toISOString() }))
 
-app.use('/api', routes)
+app.use('/api', corsMiddleware, routes)
 
 if (IS_PROD) {
   const clientDist = path.join(__dirname, '../client/dist')
