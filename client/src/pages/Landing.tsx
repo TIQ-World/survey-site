@@ -4,6 +4,8 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import { identities, painOptions, step2Titles } from '../data/surveyData'
 
+const API_URL = import.meta.env.VITE_API_URL || ''
+
 type Step = 0 | 1 | 2 | 3 | 4
 interface FormData { name: string; email: string; phone: string; organisation: string }
 
@@ -156,7 +158,7 @@ function RightPanel() {
     if (!contactValid || !identity) return
     setSubmitting(true)
     try {
-      const res = await fetch('http://localhost:4000/api/submit', {
+      const res = await fetch(`${API_URL}/api/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -180,7 +182,7 @@ function RightPanel() {
     setViewOpen(true)
     setViewStatus('loading')
     try {
-      const res = await fetch(`http://localhost:4000/api/view?email=${encodeURIComponent(form.email)}`)
+      const res = await fetch(`${API_URL}/api/view?email=${encodeURIComponent(form.email)}`)
       if (res.status === 404) { setViewStatus('not_found'); return }
       if (!res.ok) throw new Error()
       setEntry(await res.json())

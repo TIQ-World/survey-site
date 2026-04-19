@@ -1,0 +1,17 @@
+[Unit]
+Description=TIQ Survey App
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/home/ec2-user/survey-site
+EnvironmentFile=/home/ec2-user/survey-site/.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

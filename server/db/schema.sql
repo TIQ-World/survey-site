@@ -13,5 +13,5 @@ CREATE TABLE IF NOT EXISTS survey_responses (
   created_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
--- Index for fast email lookups
-CREATE INDEX IF NOT EXISTS idx_survey_email ON survey_responses (LOWER(email));
+-- Unique index prevents duplicate emails at the DB level (race-condition safe)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_survey_email_unique ON survey_responses (LOWER(email));

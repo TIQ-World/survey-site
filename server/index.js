@@ -1,21 +1,29 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') })
 
+const path         = require('path')
 const express      = require('express')
 const cors         = require('cors')
 const cookieParser = require('cookie-parser')
 const routes       = require('./routes/survey')
 const pool         = require('./db/pool')
 
-const app  = express()
-const PORT = process.env.PORT || 4000
+const app    = express()
+const PORT   = process.env.PORT || 4000
+const IS_PROD = process.env.NODE_ENV === 'production'
 
-// CORS — allow frontend dev server + production domain
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
   'https://survey.tiqworld.com',
 ]
+
+if (process.env.CORS_ORIGINS) {
+  process.env.CORS_ORIGINS.split(',').forEach(o => {
+    const trimmed = o.trim()
+    if (trimmed && !allowedOrigins.includes(trimmed)) allowedOrigins.push(trimmed)
+  })
+}
 
 app.use(cors({
   origin: (origin, cb) => {
@@ -28,24 +36,42 @@ app.use(cors({
 app.use(express.json())
 app.use(cookieParser())
 
-// Health check
+if (IS_PROD) {
+  app.set('trust proxy', 1)
+}
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  if (IS_PROD) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  }
+  next()
+})
+
 app.get('/health', (_, res) => res.json({ status: 'ok', time: new Date().toISOString() }))
 
-// All API routes
 app.use('/api', routes)
 
-// 404 handler
-app.use((_, res) => res.status(404).json({ error: 'Not found' }))
+if (IS_PROD) {
+  const clientDist = path.join(__dirname, '../client/dist')
+  app.use(express.static(clientDist))
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' })
+    res.sendFile(path.join(clientDist, 'index.html'))
+  })
+} else {
+  app.use((_, res) => res.status(404).json({ error: 'Not found' }))
+}
 
-// Error handler
-app.use((err, _, res, __) => {
+app.use((err, _req, res, _next) => {
   console.error(err.message)
   res.status(500).json({ error: 'Internal server error' })
 })
 
 app.listen(PORT, () => {
-  console.log(`\n  Server running on http://localhost:${PORT}`)
-  console.log(`  Health: http://localhost:${PORT}/health\n`)
+  console.log(`  Server running on port ${PORT} [${IS_PROD ? 'production' : 'development'}]`)
 })
 
 // Cleanup expired revoked tokens every 24 hours (tokens expire after 15 days)

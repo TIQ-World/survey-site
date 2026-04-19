@@ -19,11 +19,19 @@ const JWT_SECRET = process.env.JWT_SECRET || 'tiqworld_dev_secret_change_in_prod
 ════════════════════════════════ */
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,                    // 5 attempts per window
+  windowMs: 15 * 60 * 1000,
+  max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many login attempts. Try again after 15 minutes.' },
+})
+
+const submitLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many submissions. Try again shortly.' },
 })
 
 /* ════════════════════════════════
@@ -31,15 +39,15 @@ const loginLimiter = rateLimit({
 ════════════════════════════════ */
 
 // POST /api/submit — save survey response (blocks duplicate emails)
-router.post('/submit', async (req, res) => {
-  const { identity, pain_1, pain_2, name, email, phone, organisation } = req.body
+router.post('/submit', submitLimiter, async (req, res) => {
+  const { identity, pain_1, pain_2, name, phone, organisation } = req.body
+  const email = (req.body.email || '').trim()
 
   if (!identity || !pain_1 || !name || !email || !phone || !organisation) {
     return res.status(400).json({ error: 'Missing required fields' })
   }
 
   try {
-    // Duplicate guard — same email can only submit once
     const existing = await pool.query(
       'SELECT id FROM survey_responses WHERE LOWER(email) = LOWER($1) LIMIT 1',
       [email]

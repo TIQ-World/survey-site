@@ -3,7 +3,7 @@ import Logo from '../components/Logo'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000'
+const API_URL = import.meta.env.VITE_API_URL || ''
 
 interface Response {
   id: number
@@ -36,8 +36,13 @@ function exportCSV(responses: Response[]) {
     identityLabel[r.identity] ?? r.identity,
     r.pain_1, r.pain_2 || '', fmt(r.created_at),
   ])
+  const sanitize = (v: unknown) => {
+    let s = String(v).replace(/"/g, '""')
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+    return `"${s}"`
+  }
   const csv = [headers, ...rows]
-    .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    .map(row => row.map(sanitize).join(','))
     .join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
   const url  = URL.createObjectURL(blob)
