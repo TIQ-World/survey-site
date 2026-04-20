@@ -10,7 +10,7 @@ const pool = new Pool({
   user:     process.env.PG_USER     || 'postgres',
   password: process.env.PG_PASSWORD || '',
   ...(process.env.DATABASE_URL && { connectionString: process.env.DATABASE_URL }),
-  ssl: IS_PROD ? { rejectUnauthorized: true } : false,
+  ssl: IS_PROD ? { rejectUnauthorized: false } : false,
 })
 
 pool.on('error', (err) => console.error('PostgreSQL error:', err.message))
